@@ -1,0 +1,329 @@
+erDiagram
+    INFORMANTE ||--o{ FICHA : "brinda"
+    FICHA ||--o{ FICHA_SIGNIFICADO : "tiene (1..3)"
+    FICHA ||--o{ FICHA_INGREDIENTE : "contiene"
+    FICHA ||--o{ PASO : "describe"
+    FICHA_INGREDIENTE ||--o{ DISPONIBILIDAD_INGREDIENTE : "disponible_en"
+    PASO ||--o{ PASO_INGREDIENTE : "usa"
+    FICHA_INGREDIENTE ||--o{ PASO_INGREDIENTE : "interviene_en"
+
+    COMUNIDAD ||..o{ FICHA : "valida comunidad"
+    IDIOMA ||..o{ FICHA : "valida idioma_entrevista"
+    FUENTE_APRENDIZAJE ||..o{ FICHA : "valida aprendio_de"
+    TIPO_PLATO ||..o{ FICHA : "valida tipo_plato"
+    OCASION ||..o{ FICHA : "valida ocasion_principal"
+    FRECUENCIA_PREPARACION ||..o{ FICHA : "valida frecuencia"
+    QUIEN_PREPARA ||..o{ FICHA : "valida quien_prepara_actual"
+    COMO_COME ||..o{ FICHA : "valida como_come"
+    COMO_SIRVE ||..o{ FICHA : "valida como_sirve"
+    ORDEN_SERVICIO ||..o{ FICHA : "valida orden_servicio"
+    COMIDA_DIA ||..o{ FICHA : "valida comida_dia"
+
+    RANGO_EDAD ||..o{ INFORMANTE : "valida rango_edad"
+    SEXO ||..o{ INFORMANTE : "valida sexo"
+    ROL_COMUNIDAD ||..o{ INFORMANTE : "valida rol_comunidad"
+
+    SIGNIFICADO ||..o{ FICHA_SIGNIFICADO : "valida significado"
+
+    CATEGORIA_INGREDIENTE ||..o{ FICHA_INGREDIENTE : "valida categoria"
+    VALOR_ENERGETICO ||..o{ FICHA_INGREDIENTE : "valida valor_energetico"
+    PARTE_UTILIZADA ||..o{ FICHA_INGREDIENTE : "valida parte_utilizada"
+    UNIDAD ||..o{ FICHA_INGREDIENTE : "valida unidad"
+    PROCESAMIENTO_PREVIO ||..o{ FICHA_INGREDIENTE : "valida procesamiento_previo"
+    OBTENCION ||..o{ FICHA_INGREDIENTE : "valida obtencion"
+    DISPONIBILIDAD_ACTUAL ||..o{ FICHA_INGREDIENTE : "valida disponibilidad_actual"
+
+    PERIODO_DISPONIBILIDAD ||..o{ DISPONIBILIDAD_INGREDIENTE : "valida periodo"
+
+    TECNICA_CULINARIA ||..o{ PASO : "valida tecnica_culinaria"
+    TECNICA_LOCAL ||..o{ PASO : "valida tecnica_local"
+    UTENSILIO ||..o{ PASO : "valida utensilio"
+    EQUIPO ||..o{ PASO : "valida equipo"
+    RESPONSABLE_PASO ||..o{ PASO : "valida responsable"
+
+    INFORMANTE {
+        integer id PK
+        varchar codigo UK
+        varchar rango_edad
+        varchar sexo
+        varchar rol_comunidad
+    }
+
+    FICHA {
+        integer id PK
+        varchar codigo UK
+        integer informante_id FK
+        boolean consentimiento_informado
+        date fecha_registro
+        varchar comunidad
+        numeric latitud
+        numeric longitud
+        smallint altitud_msnm
+        varchar idioma_entrevista
+        smallint anios_preparando
+        varchar aprendio_de
+        text relato_aprendizaje
+        varchar nombre_comun_plato
+        varchar nombre_lengua_local
+        varchar tipo_plato
+        varchar ocasion_principal
+        varchar frecuencia
+        text frecuencia_motivo
+        numeric tiempo_total_horas
+        varchar quien_prepara_actual
+        varchar como_come
+        varchar como_sirve
+        varchar orden_servicio
+        varchar comida_dia
+    }
+
+    FICHA_SIGNIFICADO {
+        integer ficha_id PK,FK
+        smallint orden PK
+        varchar significado UK
+    }
+
+    FICHA_INGREDIENTE {
+        integer id PK
+        integer ficha_id FK
+        smallint orden
+        varchar nombre_comun
+        varchar nombre_local
+        varchar nombre_cientifico
+        varchar categoria
+        varchar valor_energetico
+        varchar parte_utilizada
+        varchar unidad
+        text cantidad
+        varchar procesamiento_previo
+        boolean es_indispensable
+        varchar obtencion
+        varchar disponibilidad_actual
+    }
+
+    DISPONIBILIDAD_INGREDIENTE {
+        integer ficha_ingrediente_id PK,FK
+        varchar periodo PK
+    }
+
+    PASO {
+        integer id PK
+        integer ficha_id FK
+        smallint orden
+        text descripcion
+        varchar tecnica_culinaria
+        varchar tecnica_local
+        varchar utensilio
+        varchar equipo
+        integer tiempo_min
+        varchar responsable
+        text gesto_ritual
+        bytea evidencia_imagen
+        varchar evidencia_nombre_archivo
+        varchar evidencia_tipo_mime
+    }
+
+    PASO_INGREDIENTE {
+        integer ficha_id FK
+        integer paso_id PK,FK
+        integer ficha_ingrediente_id PK,FK
+    }
+
+    COMUNIDAD {
+        smallint id PK
+        varchar nombre UK
+        smallint orden UK
+        boolean es_otro
+    }
+
+    SEXO {
+        smallint id PK
+        varchar nombre UK
+        smallint orden UK
+        boolean es_otro
+    }
+
+    RANGO_EDAD {
+        smallint id PK
+        varchar nombre UK
+        smallint orden UK
+        boolean es_otro
+    }
+
+    ROL_COMUNIDAD {
+        smallint id PK
+        varchar nombre UK
+        smallint orden UK
+        boolean es_otro
+    }
+
+    IDIOMA {
+        smallint id PK
+        varchar nombre UK
+        smallint orden UK
+        boolean es_otro
+    }
+
+    FUENTE_APRENDIZAJE {
+        smallint id PK
+        varchar nombre UK
+        smallint orden UK
+        boolean es_otro
+    }
+
+    TIPO_PLATO {
+        smallint id PK
+        varchar nombre UK
+        smallint orden UK
+        boolean es_otro
+    }
+
+    OCASION {
+        smallint id PK
+        varchar nombre UK
+        smallint orden UK
+        boolean es_otro
+    }
+
+    FRECUENCIA_PREPARACION {
+        smallint id PK
+        varchar nombre UK
+        smallint orden UK
+        boolean es_otro
+    }
+
+    SIGNIFICADO {
+        smallint id PK
+        varchar nombre UK
+        smallint orden UK
+        boolean es_otro
+    }
+
+    OBTENCION {
+        smallint id PK
+        varchar nombre UK
+        smallint orden UK
+        boolean es_otro
+    }
+
+    COMO_COME {
+        smallint id PK
+        varchar nombre UK
+        smallint orden UK
+        boolean es_otro
+    }
+
+    COMO_SIRVE {
+        smallint id PK
+        varchar nombre UK
+        smallint orden UK
+        boolean es_otro
+    }
+
+    ORDEN_SERVICIO {
+        smallint id PK
+        varchar nombre UK
+        smallint orden UK
+        boolean es_otro
+    }
+
+    COMIDA_DIA {
+        smallint id PK
+        varchar nombre UK
+        smallint orden UK
+        boolean es_otro
+    }
+
+    VALOR_ENERGETICO {
+        smallint id PK
+        varchar nombre UK
+        smallint orden UK
+        boolean es_otro
+    }
+
+    DISPONIBILIDAD_ACTUAL {
+        smallint id PK
+        varchar nombre UK
+        smallint orden UK
+        boolean es_otro
+    }
+
+    PROCESAMIENTO_PREVIO {
+        smallint id PK
+        varchar nombre UK
+        smallint orden UK
+        boolean es_otro
+    }
+
+    QUIEN_PREPARA {
+        smallint id PK
+        varchar nombre UK
+        smallint orden UK
+        boolean es_otro
+    }
+
+    TECNICA_CULINARIA {
+        smallint id PK
+        varchar nombre UK
+        smallint orden UK
+        boolean es_otro
+    }
+
+    TECNICA_LOCAL {
+        smallint id PK
+        varchar nombre UK
+        smallint orden UK
+        boolean es_otro
+    }
+
+    UNIDAD {
+        smallint id PK
+        varchar nombre UK
+        smallint orden UK
+        boolean es_otro
+    }
+
+    UTENSILIO {
+        smallint id PK
+        varchar nombre UK
+        smallint orden UK
+        boolean es_otro
+    }
+
+    EQUIPO {
+        smallint id PK
+        varchar nombre UK
+        smallint orden UK
+        boolean es_otro
+    }
+
+    RESPONSABLE_PASO {
+        smallint id PK
+        varchar nombre UK
+        smallint orden UK
+        boolean es_otro
+    }
+
+    CATEGORIA_INGREDIENTE {
+        smallint id PK
+        varchar nombre UK
+        varchar ambito
+        smallint orden UK
+        boolean es_otro
+    }
+
+    PARTE_UTILIZADA {
+        smallint id PK
+        varchar nombre UK
+        varchar ambito UK
+        smallint orden UK
+        boolean es_otro
+    }
+
+    PERIODO_DISPONIBILIDAD {
+        smallint id PK
+        varchar nombre UK
+        varchar tipo
+        smallint orden UK
+        boolean es_otro
+    }

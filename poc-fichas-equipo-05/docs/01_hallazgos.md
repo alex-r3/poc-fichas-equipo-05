@@ -1,6 +1,8 @@
 # Hallazgos de la ficha de campo en Excel
 
-Archivo revisado: `Ficha_campo_ingredientes_saberes_territorio_versión_1.xlsx`
+Llenar una ficha de prueba en el Excel y anotar el tiempo. Servirá para comparar con la PoC: Total 23 minutos para un registro completo
+
+Hallazgos Identificados: `Ficha_campo_ingredientes_saberes_territorio_versión_1.xlsx`
 (3 hojas de captura, hoja Listas con 33 listas y 371 opciones, 14 fórmulas, sin validaciones bloqueantes).
 
 | Hoja y celda | Problema | Decisión del equipo |
