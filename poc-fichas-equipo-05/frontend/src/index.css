@@ -1,0 +1,43 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Acento botánico ancestral sobre los tokens OKLCH de @glinui/tokens */
+  --color-accent: oklch(0.42 0.095 155);
+  --color-accent-foreground: oklch(0.99 0.004 155);
+  --shadow-soft: 0 4px 16px rgba(15, 23, 42, 0.06);
+}
+
+.dark {
+  --color-accent: oklch(0.68 0.135 155);
+  --color-accent-foreground: oklch(0.15 0.02 155);
+  --shadow-soft: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+
+@layer utilities {
+  .animate-in {
+    animation: glin-fade-in var(--motion-normal) var(--easing-standard) both;
+  }
+  .animate-out {
+    animation: glin-fade-out var(--motion-fast) var(--easing-standard) both;
+  }
+}
+
+@keyframes glin-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes glin-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
