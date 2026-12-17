@@ -1,0 +1,677 @@
+{
+  "info": {
+    "_postman_id": "f71d0e24-321a-4e7d-b45b-1b30bcbe9f13",
+    "name": "API Fichas de Campo - Saberes Ancestrales",
+    "description": "Colección de pruebas y referencia de la API REST del backend.\n\n## Preparación\n1. Inicie PostgreSQL y ejecute `db/01_esquema.sql` y `db/02_catalogos.sql`.\n2. Inicie el backend (`npm run dev`, puerto 3000 por defecto).\n3. Importe esta colección en Postman y ejecute sus solicitudes en orden con Collection Runner.\n\nLa variable `baseUrl` incluye el prefijo `/api` y está configurada por defecto para `http://localhost:3000/api`. Ajuste la variable si usa otro host o puerto.\n\n## Flujo de pruebas\nLas solicitudes de creación guardan automáticamente los IDs generados (`informanteId`, `fichaId`, `ingredienteId`, `pasoId`) para los siguientes requests. El código de informante se genera de nuevo en cada ejecución. La ficha de prueba incluye un ingrediente y un paso, y la secuencia final elimina solamente esa ficha. El endpoint de informantes no ofrece eliminación, por lo que queda el informante de prueba.\n\nLas solicitudes para subir evidencia requieren seleccionar manualmente un archivo de imagen en el campo multipart `evidencia` (máximo 5 MB). La exportación devuelve un archivo XLSX, no JSON.\n\n## Respuestas principales\nLas respuestas JSON siguen `{ ok, mensaje?, total?, data? }`; los errores incluyen `{ ok: false, mensaje, codigo_error? }`. La creación responde HTTP 201; las consultas y actualizaciones responden HTTP 200. La eliminación de una ficha exige `?confirmar=true`. Los catálogos y las etiquetas de texto deben coincidir con las opciones cargadas en PostgreSQL.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api",
+      "type": "string"
+    },
+    {
+      "key": "catalogoNombre",
+      "value": "tipo_plato",
+      "type": "string"
+    },
+    {
+      "key": "informanteId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "informanteCodigo",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "fichaId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "fichaCodigo",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "ingredienteId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "fichaIngredienteId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "pasoId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 - Estado del servicio",
+      "item": [
+        {
+          "name": "Health check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/health",
+            "description": "Comprueba que la API está disponible. Devuelve `ok`, nombre del servicio y timestamp."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 y servicio activo', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().ok).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "02 - Catálogos",
+      "item": [
+        {
+          "name": "Listar todos los catálogos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/catalogos",
+            "description": "Obtiene los 28 catálogos maestros en `data`, indexados por nombre de catálogo."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 y estructura de catálogos', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.ok).to.eql(true);",
+                  "  pm.expect(body.data).to.be.an('object');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Consultar un catálogo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/catalogos/{{catalogoNombre}}",
+            "description": "Consulta opciones de un catálogo. Ejemplo: `tipo_plato`, `unidad`, `comunidad` o `tecnica_culinaria`. Para `categoria_ingrediente` y `parte_utilizada` se puede agregar `?ambito=ANIMAL` o `?ambito=VEGETAL`."
+          },
+          "response": []
+        },
+        {
+          "name": "Filtrar partes utilizadas por categoría",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/catalogos/partes-por-categoria/Leguminosa",
+            "description": "Retorna las partes utilizables cuyo ámbito corresponde a la categoría indicada. La categoría se envía en el path."
+          },
+          "response": []
+        },
+        {
+          "name": "[Error] Catálogo inexistente",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/catalogos/catalogo_que_no_existe",
+            "description": "Ejemplo de error 404; el cuerpo incluye `catalogos_disponibles`."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404 y catálogo disponible', function () {",
+                  "  pm.response.to.have.status(404);",
+                  "  pm.expect(pm.response.json().catalogos_disponibles).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "03 - Informantes",
+      "item": [
+        {
+          "name": "Listar informantes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/informantes",
+            "description": "Lista informantes e incluye el resumen de sus fichas relacionadas."
+          },
+          "response": []
+        },
+        {
+          "name": "Crear informante de prueba",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('informanteCodigo', 'PM-INF-' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201 y captura del ID', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.ok).to.eql(true);",
+                  "  pm.expect(body.data.id).to.exist;",
+                  "  pm.collectionVariables.set('informanteId', body.data.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"{{informanteCodigo}}\",\n  \"rango_edad\": \"Más de 60 años\",\n  \"sexo\": \"Mujer\",\n  \"rol_comunidad\": \"Abuela/o – sabia/o\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/informantes",
+            "description": "Registra un informante con los cuatro campos aceptados por el backend. El código único se genera automáticamente para facilitar ejecuciones repetidas."
+          },
+          "response": []
+        },
+        {
+          "name": "Consultar informante por ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/informantes/{{informanteId}}",
+            "description": "Consulta un informante e incluye sus fichas."
+          },
+          "response": []
+        },
+        {
+          "name": "Actualizar informante",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rol_comunidad\": \"Cocinera/o del hogar\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/informantes/{{informanteId}}",
+            "description": "Actualización parcial: se pueden enviar uno o más de `codigo`, `rango_edad`, `sexo` y `rol_comunidad`."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "04 - Fichas",
+      "item": [
+        {
+          "name": "Listar fichas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/fichas",
+            "description": "Lista fichas. Filtros opcionales: `?comunidad=Zuleta` y `?plato=locro` (búsqueda parcial, sin distinción entre mayúsculas y minúsculas)."
+          },
+          "response": []
+        },
+        {
+          "name": "Crear ficha de prueba completa",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201 y captura de ficha, ingrediente y paso', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.ok).to.eql(true);",
+                  "  pm.expect(body.data.id).to.exist;",
+                  "  pm.collectionVariables.set('fichaId', body.data.id);",
+                  "  pm.collectionVariables.set('fichaCodigo', body.data.codigo);",
+                  "  pm.collectionVariables.set('fichaIngredienteId', body.data.ingredientes[0].id);",
+                  "  pm.collectionVariables.set('pasoId', body.data.pasos[0].id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"informante_id\": {{informanteId}},\n  \"consentimiento_informado\": true,\n  \"fecha_registro\": \"2025-01-15\",\n  \"comunidad\": \"Zuleta\",\n  \"altitud_msnm\": 2800,\n  \"idioma_entrevista\": \"Español\",\n  \"anios_preparando\": 20,\n  \"aprendio_de\": \"Abuelos o bisabuelos\",\n  \"nombre_comun_plato\": \"Locro de prueba Postman\",\n  \"nombre_lengua_local\": \"Yahuarlocro\",\n  \"tipo_plato\": \"Sopa / locro\",\n  \"ocasion_principal\": \"Cotidiano\",\n  \"frecuencia\": \"Semanal\",\n  \"tiempo_total_horas\": 1,\n  \"quien_prepara_actual\": \"La / el informante\",\n  \"como_come\": \"Con cuchara\",\n  \"como_sirve\": \"En plato individual servido por la cocinera / el cocinero\",\n  \"orden_servicio\": \"A todos por igual, al mismo tiempo\",\n  \"comida_dia\": \"Almuerzo\",\n  \"significados\": [\"Identidad\"],\n  \"ingredientes\": [\n    {\n      \"nombre_comun\": \"Papa de prueba\",\n      \"categoria\": \"Tubérculo / raíz\",\n      \"parte_utilizada\": \"Tubérculo\",\n      \"unidad\": \"Kilogramos (kg)\",\n      \"cantidad\": \"2 kg\",\n      \"procesamiento_previo\": \"Ninguno (fresco)\",\n      \"es_indispensable\": true,\n      \"obtencion\": \"Cultivo propio\",\n      \"disponibilidad_actual\": \"Abundante\"\n    }\n  ],\n  \"pasos\": [\n    {\n      \"descripcion\": \"Lavar y cocinar la papa hasta que esté suave.\",\n      \"tecnica_culinaria\": \"Hervir / cocer en agua\",\n      \"utensilio\": \"Olla de barro\",\n      \"equipo\": \"Fogón de leña\",\n      \"tiempo_min\": 30,\n      \"responsable\": \"Abuela / abuelo\",\n      \"ingredientes_ordenes\": [1]\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/fichas",
+            "description": "Crea ficha, significados, ingrediente y paso dentro de una transacción. Los campos de catálogo deben coincidir con las opciones sembradas. Si se incluyen coordenadas, se deben enviar `latitud` y `longitud` juntas. El código de ficha lo genera la base de datos."
+          },
+          "response": []
+        },
+        {
+          "name": "Consultar ficha de prueba por ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/fichas/{{fichaId}}",
+            "description": "Devuelve la ficha completa, incluido informante, significados, ingredientes, disponibilidades, pasos y enlaces a evidencias."
+          },
+          "response": []
+        },
+        {
+          "name": "Consultar ficha por código",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/fichas/{{fichaCodigo}}",
+            "description": "La consulta acepta tanto el ID numérico como el código de ficha (por ejemplo, `FIC-001`)."
+          },
+          "response": []
+        },
+        {
+          "name": "Actualizar ficha de prueba",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"relato_aprendizaje\": \"Actualizado desde la colección Postman.\",\n  \"significados\": [\"Identidad\", \"Memoria y ancestros\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/fichas/{{fichaId}}",
+            "description": "Actualiza campos de ficha e informante (objeto `informante`, si se envía). Si se incluye `significados`, reemplaza la lista completa; el máximo es tres."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "05 - Ingredientes de una ficha",
+      "item": [
+        {
+          "name": "Listar ingredientes de la ficha de prueba",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/fichas/{{fichaId}}/ingredientes",
+            "description": "Lista ingredientes ordenados e incluye disponibilidades y pasos asociados."
+          },
+          "response": []
+        },
+        {
+          "name": "Agregar ingrediente a ficha de prueba",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201 y captura del ID del ingrediente', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.ok).to.eql(true);",
+                  "  pm.collectionVariables.set('ingredienteId', body.data.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre_comun\": \"Cebolla de prueba\",\n  \"categoria\": \"Hortaliza\",\n  \"parte_utilizada\": \"Hoja\",\n  \"unidad\": \"Unidad / pieza\",\n  \"cantidad\": \"1 unidad\",\n  \"procesamiento_previo\": \"Ninguno (fresco)\",\n  \"es_indispensable\": false,\n  \"obtencion\": \"Compra\",\n  \"disponibilidad_actual\": \"Abundante\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/fichas/{{fichaId}}/ingredientes",
+            "description": "Agrega un ingrediente a la ficha. `disponibilidades` es opcional; usa nombres de `periodo_disponibilidad`."
+          },
+          "response": []
+        },
+        {
+          "name": "Actualizar ingrediente de prueba",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cantidad\": \"2 unidades\",\n  \"disponibilidades\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/fichas/{{fichaId}}/ingredientes/{{ingredienteId}}",
+            "description": "Actualiza los campos enviados. Si se incluye `disponibilidades`, reemplaza los períodos existentes; `[]` los elimina todos."
+          },
+          "response": []
+        },
+        {
+          "name": "Eliminar ingrediente de prueba",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/fichas/{{fichaId}}/ingredientes/{{ingredienteId}}",
+            "description": "Elimina el ingrediente creado por la solicitud anterior. Si está vinculado a un paso, el backend devuelve HTTP 409; use `?forzar=true` para confirmar la desvinculación y eliminación."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "06 - Pasos y evidencia",
+      "item": [
+        {
+          "name": "Listar pasos de la ficha de prueba",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/fichas/{{fichaId}}/pasos",
+            "description": "Lista pasos ordenados, ingredientes asociados y metadatos de evidencia. No incluye el contenido binario de la imagen."
+          },
+          "response": []
+        },
+        {
+          "name": "Crear paso en ficha de prueba",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201 y captura del ID del paso', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.ok).to.eql(true);",
+                  "  pm.collectionVariables.set('pasoId', body.data.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descripcion\": \"Paso adicional de prueba creado desde Postman.\",\n  \"tecnica_culinaria\": \"Picar / cortar\",\n  \"utensilio\": \"Cuchillo\",\n  \"equipo\": \"Ninguno\",\n  \"tiempo_min\": 5,\n  \"responsable\": \"Toda la familia\",\n  \"ingredientes_ids\": [{{fichaIngredienteId}}]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/fichas/{{fichaId}}/pasos",
+            "description": "Crea un paso. Los campos de catálogo deben existir en sus respectivos catálogos; `ingredientes_ids` es una lista opcional de IDs de ingredientes de la misma ficha."
+          },
+          "response": []
+        },
+        {
+          "name": "Actualizar paso de prueba",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tiempo_min\": 8,\n  \"ingredientes_ids\": [{{fichaIngredienteId}}]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/fichas/{{fichaId}}/pasos/{{pasoId}}",
+            "description": "Actualiza datos del paso. Si se incluye `ingredientes_ids`, reemplaza todos los vínculos actuales; una lista vacía los elimina."
+          },
+          "response": []
+        },
+        {
+          "name": "Subir evidencia fotográfica",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "evidencia",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/fichas/{{fichaId}}/pasos/{{pasoId}}/evidencia",
+            "description": "En Postman, seleccione una imagen en el campo `evidencia`. Admite MIME `image/*` y hasta 5 MB. No configure manualmente `Content-Type`; Postman debe generar el boundary multipart."
+          },
+          "response": []
+        },
+        {
+          "name": "Descargar evidencia fotográfica",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/pasos/{{pasoId}}/evidencia",
+            "description": "Devuelve el contenido binario de la imagen con su MIME original. El servidor responde HTTP 404 si el paso no tiene evidencia."
+          },
+          "response": []
+        },
+        {
+          "name": "Eliminar paso de prueba",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/fichas/{{fichaId}}/pasos/{{pasoId}}",
+            "description": "Elimina el paso y reordena los pasos restantes de la ficha."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "07 - Resumen y exportación",
+      "item": [
+        {
+          "name": "Obtener resumen de ficha",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/fichas/{{fichaId}}/resumen",
+            "description": "Consulta los indicadores de `v_ficha_resumen` y compara el tiempo declarado con la suma de tiempos de pasos."
+          },
+          "response": []
+        },
+        {
+          "name": "Exportar ficha a Excel",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/fichas/{{fichaId}}/exportar-excel",
+            "description": "Descarga un libro XLSX con datos generales, ingredientes, preparación y resumen. La respuesta es binaria y debe guardarse como archivo."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "08 - Limpieza de datos de prueba (destructivo)",
+      "item": [
+        {
+          "name": "[Error] Eliminar ingrediente vinculado sin forzar",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/fichas/{{fichaId}}/ingredientes/{{fichaIngredienteId}}",
+            "description": "Verifica la protección RF-11: se espera HTTP 409 porque el ingrediente inicial sigue vinculado al primer paso de la ficha."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409 y confirmación requerida', function () {",
+                  "  pm.response.to.have.status(409);",
+                  "  pm.expect(pm.response.json().codigo_error).to.eql('INGREDIENTE_EN_USO_EN_PASO');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Forzar eliminación del ingrediente vinculado",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/fichas/{{fichaId}}/ingredientes/{{fichaIngredienteId}}?forzar=true",
+            "description": "Desvincula el ingrediente inicial de los pasos y lo elimina. Ejecutar solo sobre la ficha creada por esta colección."
+          },
+          "response": []
+        },
+        {
+          "name": "[Error] Eliminar ficha sin confirmación",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/fichas/{{fichaId}}",
+            "description": "Verifica que se exija `?confirmar=true` para eliminar una ficha y sus registros relacionados."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400 y confirmación requerida', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json().codigo_error).to.eql('CONFIRMACION_REQUERIDA');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Eliminar ficha de prueba",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/fichas/{{fichaId}}?confirmar=true",
+            "description": "Elimina en cascada la ficha creada por la colección y sus ingredientes, pasos y evidencias. No usar con IDs de datos reales."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
